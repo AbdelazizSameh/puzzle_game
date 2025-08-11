@@ -74,8 +74,7 @@ class StartScreen extends StatelessWidget {
 3- Beat the clock with min elapsed time! .
 4- Use Shuffle to restart anytime.
     
-💡Tip: Focus row by row for faster solving.
-    """,
+💡Tip: Focus row by row for faster solving.""",
           buttonText: "Got it!",
           textColor: Colors.white,
           backgroundColor: Colors.grey.shade600,

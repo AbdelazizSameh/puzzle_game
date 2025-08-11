@@ -41,127 +41,6 @@ class _PuzzleGameState extends State<PuzzleGame> {
     );
   }
 
-  @override
-  void dispose() {
-    _countdownTimer?.cancel();
-    _centerController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey.shade600, // match StartScreen background
-      appBar: AppBar(
-        backgroundColor: Colors.grey.shade800,
-        foregroundColor: Colors.white,
-        elevation: 2,
-        centerTitle: true,
-        title: TextButton(
-          onPressed: shuffleTiles,
-          child: const Text(
-            'Shuffle the puzzle',
-            style: TextStyle(fontSize: 18, color: Colors.white),
-          ),
-        ),
-        actions: [
-          IconButton(
-            onPressed: shuffleTiles,
-            icon: const Icon(Icons.shuffle, color: Colors.white),
-            tooltip: 'Shuffle',
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              const SizedBox(height: 16),
-              TimerWidget(
-                startTimer: startTimer,
-                fontSize: 48,
-                reset: resetTimer,
-                color: Colors.white,
-                onElapsedTimeChanged: (duration) {
-                  setState(() {
-                    elapsedTime = duration;
-                  });
-                },
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: GridView.builder(
-                    itemCount: puzzleTiles.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                        ),
-                    itemBuilder: (_, index) => PuzzleTileWidget(
-                      item: puzzleTiles[index],
-                      index: index,
-                      handleTap: handleTap,
-                      isDisabled: hasWon,
-                    ),
-                  ),
-                ),
-              ),
-              Text(
-                "Number of moves: $movesCount",
-                style: TextStyle(color: Colors.white, fontSize: 20),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 60,
-                  vertical: 20,
-                ),
-                child: CustomButton(
-                  color: Colors.orangeAccent,
-                  textColor: Colors.white,
-                  text: 'New Game',
-                  onPressed: () {
-                    shuffleTiles(start: false);
-                    _startCountdown();
-                    _centerController.stop();
-                    setState(() {
-                      movesCount = 0;
-                    });
-                  },
-                ),
-              ),
-              const SizedBox(height: 80),
-            ],
-          ),
-          if (countdownVisible) CountDownWidget(countdown: countdown),
-          Align(
-            alignment: Alignment.topCenter,
-            child: ConfettiWidget(
-              confettiController: _centerController,
-              blastDirectionality: BlastDirectionality.directional,
-              shouldLoop: false,
-              colors: const [
-                Colors.green,
-                Colors.blue,
-                Colors.pink,
-                Colors.orange,
-                Colors.purple,
-                Colors.yellow,
-              ],
-              emissionFrequency: 0.2,
-              numberOfParticles: 2,
-              maxBlastForce: 10,
-              minBlastForce: 2,
-              gravity: 0.05,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _startCountdown() {
     setState(() {
       countdownVisible = true;
@@ -251,7 +130,7 @@ class _PuzzleGameState extends State<PuzzleGame> {
     int bursts = 0;
     _centerController.play();
 
-    Timer.periodic(const Duration(seconds: 1), (timer) {
+    Timer.periodic(const Duration(milliseconds: 700), (timer) {
       bursts++;
       if (bursts >= 3) {
         _centerController.stop();
@@ -278,5 +157,131 @@ class _PuzzleGameState extends State<PuzzleGame> {
     final m = twoDigits(d.inMinutes.remainder(60));
     final s = twoDigits(d.inSeconds.remainder(60));
     return '$h:$m:$s';
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    _centerController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.grey.shade600, // match StartScreen background
+      appBar: AppBar(
+        backgroundColor: Colors.grey.shade800,
+        foregroundColor: Colors.white,
+        elevation: 2,
+        centerTitle: true,
+        title: TextButton(
+          onPressed: shuffleTiles,
+          child: const Text(
+            'Shuffle the puzzle',
+            style: TextStyle(fontSize: 18, color: Colors.white),
+          ),
+        ),
+        actions: [
+          IconButton(
+            onPressed: shuffleTiles,
+            icon: const Icon(Icons.shuffle, color: Colors.white),
+            tooltip: 'Shuffle',
+          ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          Column(
+            children: [
+              const SizedBox(height: 16),
+              TimerWidget(
+                startTimer: startTimer,
+                fontSize: 48,
+                reset: resetTimer,
+                color: Colors.white,
+                onElapsedTimeChanged: (duration) {
+                  setState(() {
+                    elapsedTime = duration;
+                  });
+                },
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: GridView.builder(
+                    itemCount: puzzleTiles.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                        ),
+                    itemBuilder: (_, index) => PuzzleTileWidget(
+                      item: puzzleTiles[index],
+                      index: index,
+                      handleTap: handleTap,
+                      isDisabled: hasWon,
+                    ),
+                  ),
+                ),
+              ),
+              Text(
+                "Number of moves: $movesCount",
+                style: TextStyle(color: Colors.white, fontSize: 20),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 60,
+                  vertical: 20,
+                ),
+                child: CustomButton(
+                  color: Colors.orangeAccent,
+                  textColor: Colors.white,
+                  text: 'New Game',
+                  onPressed: () {
+                    shuffleTiles(start: false);
+                    _startCountdown();
+                    _centerController.stop();
+
+                    setState(() {
+                      movesCount = 0;
+                    });
+                  },
+                ),
+              ),
+              const SizedBox(height: 80),
+            ],
+          ),
+          if (countdownVisible) CountDownWidget(countdown: countdown),
+          Align(
+            alignment: Alignment.topCenter,
+            child: ConfettiWidget(
+              confettiController: _centerController,
+              blastDirectionality:
+                  BlastDirectionality.explosive, // انفجار من كل الجهات
+              shouldLoop: false,
+              colors: const [
+                Colors.green,
+                Colors.blue,
+                Colors.pink,
+                Colors.orange,
+                Colors.purple,
+                Colors.yellow,
+                Colors.red,
+                Colors.cyan,
+              ],
+              emissionFrequency: 0.5,
+              numberOfParticles: 20,
+              maxBlastForce: 30,
+              minBlastForce: 20,
+              gravity: 0.5,
+              particleDrag: 0.05,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
