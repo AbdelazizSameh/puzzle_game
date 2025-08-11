@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:puzzle_game/models/puzzle_item_model.dart';
+import 'package:puzzle_game/widgets/alert_dialog_widget.dart';
 import 'package:puzzle_game/widgets/count_down_widget.dart';
 import 'package:puzzle_game/widgets/custom_button.dart';
 import 'package:puzzle_game/widgets/puzzle_tile_widget.dart';
@@ -15,181 +16,49 @@ class PuzzleGame extends StatefulWidget {
 }
 
 class _PuzzleGameState extends State<PuzzleGame> {
-  late ConfettiController _confettiController;
-  final List<PuzzleItemModel> _puzzleTiles = List.generate(
+  late ConfettiController _centerController;
+  final List<PuzzleItemModel> puzzleTiles = List.generate(
     9,
     (i) => PuzzleItemModel(content: '$i'),
   );
-  final List<int> _selectedIndexes = [];
-
-  bool _hasWon = false;
-  bool _startTimer = false;
-  bool _resetTimer = false;
-  bool _countdownVisible = true;
-
-  int _countdown = 3;
-  int _movesCount = 0;
-
-  Duration _elapsedTime = Duration.zero;
-
+  List<int> selectedIndexes = [];
+  bool hasWon = false;
+  bool startTimer = false;
+  bool resetTimer = false;
+  int countdown = 3;
+  int movesCount = 0;
+  bool countdownVisible = true;
   Timer? _countdownTimer;
+  Duration elapsedTime = Duration.zero;
 
   @override
   void initState() {
     super.initState();
-    _confettiController = ConfettiController(
+    shuffleTiles(start: false);
+    _startCountdown();
+    _centerController = ConfettiController(
       duration: const Duration(seconds: 10),
     );
-    _initializeGame(startCountdown: false);
   }
 
   @override
   void dispose() {
     _countdownTimer?.cancel();
-    _confettiController.dispose();
+    _centerController.dispose();
     super.dispose();
-  }
-
-  void _initializeGame({bool startCountdown = true}) {
-    setState(() {
-      _puzzleTiles.shuffle();
-      for (var tile in _puzzleTiles) {
-        tile.tapped = false;
-      }
-      _hasWon = false;
-      _selectedIndexes.clear();
-      _resetTimer = true;
-      _startTimer = false;
-      _movesCount = 0;
-      _elapsedTime = Duration.zero;
-    });
-
-    Future.delayed(const Duration(milliseconds: 1), () {
-      setState(() {
-        _resetTimer = false;
-        if (startCountdown) _startCountdown();
-      });
-    });
-  }
-
-  void _startCountdown() {
-    setState(() {
-      _countdownVisible = true;
-      _startTimer = false;
-      _countdown = 3;
-    });
-
-    _countdownTimer?.cancel();
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_countdown == 1) {
-        timer.cancel();
-        setState(() {
-          _countdownVisible = false;
-          _startTimer = true;
-        });
-      } else {
-        setState(() => _countdown--);
-      }
-    });
-  }
-
-  bool _checkWin() {
-    for (int i = 0; i < _puzzleTiles.length; i++) {
-      if (_puzzleTiles[i].content != '$i') return false;
-    }
-    return true;
-  }
-
-  void _handleTap(int index) {
-    if (_hasWon || _countdownVisible) return;
-
-    setState(() {
-      _puzzleTiles[index].tapped = !_puzzleTiles[index].tapped;
-      _selectedIndexes.add(index);
-
-      if (_selectedIndexes.length == 2) {
-        final first = _selectedIndexes[0];
-        final second = _selectedIndexes[1];
-
-        if (first != second) {
-          _swapTiles(first, second);
-        } else {
-          _puzzleTiles[first].tapped = false;
-        }
-
-        _selectedIndexes.clear();
-
-        if (_checkWin()) {
-          _onWin();
-        }
-      }
-    });
-  }
-
-  void _swapTiles(int first, int second) {
-    final temp = _puzzleTiles[first];
-    _puzzleTiles[first] = _puzzleTiles[second];
-    _puzzleTiles[second] = temp;
-
-    _puzzleTiles[first].tapped = false;
-    _puzzleTiles[second].tapped = false;
-
-    setState(() {
-      _movesCount++;
-    });
-  }
-
-  void _onWin() {
-    setState(() {
-      _hasWon = true;
-      _resetTimer = true;
-      _startTimer = false;
-    });
-
-    Future.delayed(const Duration(milliseconds: 50), () {
-      setState(() => _resetTimer = false);
-    });
-
-    _confettiController.play();
-
-    int bursts = 0;
-    Timer.periodic(const Duration(seconds: 1), (timer) {
-      bursts++;
-      if (bursts >= 3) {
-        _confettiController.stop();
-        timer.cancel();
-      }
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: Colors.green,
-        content: Text(
-          '🎉 Puzzle Solved!\n'
-          'Number of moves: $_movesCount\n'
-          'Time elapsed: ${_formatDuration(_elapsedTime)}',
-          style: const TextStyle(fontSize: 14),
-        ),
-      ),
-    );
-  }
-
-  String _formatDuration(Duration d) {
-    String twoDigits(int n) => n.toString().padLeft(2, '0');
-    return '${twoDigits(d.inHours)}:${twoDigits(d.inMinutes.remainder(60))}:${twoDigits(d.inSeconds.remainder(60))}';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade600,
+      backgroundColor: Colors.grey.shade600, // match StartScreen background
       appBar: AppBar(
         backgroundColor: Colors.grey.shade800,
         foregroundColor: Colors.white,
         elevation: 2,
         centerTitle: true,
         title: TextButton(
-          onPressed: () => _initializeGame(),
+          onPressed: shuffleTiles,
           child: const Text(
             'Shuffle the puzzle',
             style: TextStyle(fontSize: 18, color: Colors.white),
@@ -197,7 +66,7 @@ class _PuzzleGameState extends State<PuzzleGame> {
         ),
         actions: [
           IconButton(
-            onPressed: () => _initializeGame(),
+            onPressed: shuffleTiles,
             icon: const Icon(Icons.shuffle, color: Colors.white),
             tooltip: 'Shuffle',
           ),
@@ -209,13 +78,13 @@ class _PuzzleGameState extends State<PuzzleGame> {
             children: [
               const SizedBox(height: 16),
               TimerWidget(
-                startTimer: _startTimer,
+                startTimer: startTimer,
                 fontSize: 48,
-                reset: _resetTimer,
+                reset: resetTimer,
                 color: Colors.white,
                 onElapsedTimeChanged: (duration) {
                   setState(() {
-                    _elapsedTime = duration;
+                    elapsedTime = duration;
                   });
                 },
               ),
@@ -224,7 +93,7 @@ class _PuzzleGameState extends State<PuzzleGame> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: GridView.builder(
-                    itemCount: _puzzleTiles.length,
+                    itemCount: puzzleTiles.length,
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 3,
@@ -232,17 +101,17 @@ class _PuzzleGameState extends State<PuzzleGame> {
                           crossAxisSpacing: 12,
                         ),
                     itemBuilder: (_, index) => PuzzleTileWidget(
-                      item: _puzzleTiles[index],
+                      item: puzzleTiles[index],
                       index: index,
-                      handleTap: _handleTap,
-                      isDisabled: _hasWon,
+                      handleTap: handleTap,
+                      isDisabled: hasWon,
                     ),
                   ),
                 ),
               ),
               Text(
-                "Number of moves: $_movesCount",
-                style: const TextStyle(color: Colors.white, fontSize: 20),
+                "Number of moves: $movesCount",
+                style: TextStyle(color: Colors.white, fontSize: 20),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -254,19 +123,23 @@ class _PuzzleGameState extends State<PuzzleGame> {
                   textColor: Colors.white,
                   text: 'New Game',
                   onPressed: () {
-                    _initializeGame();
-                    _confettiController.stop();
+                    shuffleTiles(start: false);
+                    _startCountdown();
+                    _centerController.stop();
+                    setState(() {
+                      movesCount = 0;
+                    });
                   },
                 ),
               ),
               const SizedBox(height: 80),
             ],
           ),
-          if (_countdownVisible) CountDownWidget(countdown: _countdown),
+          if (countdownVisible) CountDownWidget(countdown: countdown),
           Align(
             alignment: Alignment.topCenter,
             child: ConfettiWidget(
-              confettiController: _confettiController,
+              confettiController: _centerController,
               blastDirectionality: BlastDirectionality.directional,
               shouldLoop: false,
               colors: const [
@@ -287,5 +160,123 @@ class _PuzzleGameState extends State<PuzzleGame> {
         ],
       ),
     );
+  }
+
+  void _startCountdown() {
+    setState(() {
+      countdownVisible = true;
+      startTimer = false;
+      countdown = 3;
+    });
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (countdown == 1) {
+        timer.cancel();
+        setState(() {
+          countdownVisible = false;
+          startTimer = true;
+        });
+      } else {
+        setState(() => countdown--);
+      }
+    });
+  }
+
+  void shuffleTiles({bool start = true}) {
+    setState(() {
+      puzzleTiles.shuffle();
+      for (var tile in puzzleTiles) {
+        tile.tapped = false;
+      }
+      hasWon = false;
+      selectedIndexes.clear();
+      resetTimer = true;
+      startTimer = false;
+    });
+
+    Future.delayed(const Duration(milliseconds: 1), () {
+      setState(() {
+        resetTimer = false;
+        if (start) _startCountdown();
+      });
+    });
+  }
+
+  bool checkWin() =>
+      puzzleTiles.asMap().entries.every((e) => e.value.content == '${e.key}');
+
+  void handleTap(int index) {
+    if (hasWon || countdownVisible) return;
+
+    setState(() {
+      puzzleTiles[index].tapped = !puzzleTiles[index].tapped;
+      selectedIndexes.add(index);
+
+      if (selectedIndexes.length == 2) {
+        if (selectedIndexes[0] != selectedIndexes[1]) {
+          _swapTiles(selectedIndexes[0], selectedIndexes[1]);
+        } else {
+          puzzleTiles[selectedIndexes[0]].tapped = false;
+        }
+        selectedIndexes.clear();
+
+        if (checkWin()) {
+          _onWin();
+        }
+      }
+    });
+  }
+
+  void _swapTiles(int first, int second) {
+    final temp = puzzleTiles[first];
+    puzzleTiles[first] = puzzleTiles[second];
+    puzzleTiles[second] = temp;
+    puzzleTiles[first].tapped = false;
+    puzzleTiles[second].tapped = false;
+    setState(() {
+      movesCount++;
+    });
+  }
+
+  void _onWin() {
+    setState(() {
+      hasWon = true;
+      resetTimer = true;
+    });
+
+    Future.delayed(const Duration(milliseconds: 50), () {
+      setState(() => resetTimer = false);
+    });
+
+    int bursts = 0;
+    _centerController.play();
+
+    Timer.periodic(const Duration(seconds: 1), (timer) {
+      bursts++;
+      if (bursts >= 3) {
+        _centerController.stop();
+        timer.cancel();
+      }
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: Colors.green,
+        content: Text(
+          '🎉 Puzzle Solved!\n'
+          'Number of moves: $movesCount\n'
+          'Time elapsed: ${_formatDuration(elapsedTime)}',
+          style: TextStyle(fontSize: 14),
+        ),
+      ),
+    );
+  }
+
+  String _formatDuration(Duration d) {
+    String twoDigits(int n) => n.toString().padLeft(2, '0');
+    final h = twoDigits(d.inHours);
+    final m = twoDigits(d.inMinutes.remainder(60));
+    final s = twoDigits(d.inSeconds.remainder(60));
+    return '$h:$m:$s';
   }
 }
